@@ -1,0 +1,15 @@
+{
+  "name": "@engine/api",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vercel dev"
+  },
+  "dependencies": {
+    "@engine/enrich": "workspace:*",
+    "@engine/generate": "workspace:*",
+    "@engine/ingest": "workspace:*",
+    "@engine/schema": "workspace:*",
+    "@engine/store": "workspace:*"
+  }
+}

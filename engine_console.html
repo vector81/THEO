@@ -1,0 +1,1166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Engine // Live Console</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #ffffff;
+    --bg-2: #fdf7f8;
+    --bg-3: #fbeef1;
+    --line: #f3e1e6;
+    --line-2: #e8c9d2;
+    --ink: #3d2a2f;
+    --ink-2: #7a5b63;
+    --ink-3: #b899a2;
+    --acc: #d68a9e;
+    --acc-soft: rgba(214,138,158,0.14);
+    --warm: #e29bab;
+    --cool: #b8a2cf;
+    --ok: #a8c8a3;
+    --warn: #e0b48a;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    line-height: 1.5;
+    overflow-x: hidden;
+    min-height: 100vh;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(214,138,158,0.05) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(214,138,158,0.05) 1px, transparent 1px);
+    background-size: 32px 32px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  main { position: relative; z-index: 1; }
+
+  /* TOP BAR */
+  .topbar {
+    border-bottom: 1px solid var(--line);
+    padding: 16px 32px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: var(--bg);
+  }
+  .brand {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+  }
+  .brand-mark {
+    font-family: 'Fraunces', serif;
+    font-style: italic;
+    font-weight: 600;
+    font-size: 22px;
+    letter-spacing: -0.02em;
+  }
+  .brand-mark span { color: var(--acc); }
+  .brand-tag {
+    font-size: 10px;
+    color: var(--ink-3);
+    text-transform: uppercase;
+    letter-spacing: 0.2em;
+  }
+  .status {
+    display: flex;
+    gap: 24px;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    color: var(--ink-3);
+  }
+  .status b { color: var(--ink); font-weight: 500; }
+  .status .live::before {
+    content: '●';
+    color: var(--ok);
+    margin-right: 6px;
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse { 50% { opacity: 0.4; } }
+
+  /* CONTROLS */
+  .controls {
+    display: flex;
+    gap: 8px;
+    padding: 16px 32px;
+    border-bottom: 1px solid var(--line);
+    background: var(--bg-2);
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .ctl-group {
+    display: flex;
+    border: 1px solid var(--line-2);
+  }
+  .ctl-btn {
+    background: transparent;
+    border: none;
+    color: var(--ink-2);
+    font-family: inherit;
+    font-size: 10px;
+    padding: 9px 16px;
+    cursor: pointer;
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    transition: all 0.15s ease;
+    border-right: 1px solid var(--line-2);
+  }
+  .ctl-btn:last-child { border-right: none; }
+  .ctl-btn:hover { color: var(--ink); background: var(--bg-3); }
+  .ctl-btn.active {
+    background: var(--acc);
+    color: var(--bg);
+    font-weight: 600;
+  }
+  .ctl-divider { width: 1px; height: 24px; background: var(--line); margin: 0 8px; }
+  .ctl-label {
+    font-size: 10px;
+    color: var(--ink-3);
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    margin-right: 4px;
+  }
+  .ctl-btn.primary {
+    background: var(--acc);
+    color: var(--bg);
+    font-weight: 600;
+    border: none;
+    padding: 9px 20px;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    margin-left: auto;
+    transition: opacity 0.2s ease;
+  }
+  .ctl-btn.primary:hover { opacity: 0.85; }
+  .ctl-btn.primary:disabled { opacity: 0.3; cursor: not-allowed; }
+  .ctl-btn.ghost {
+    background: transparent;
+    border: 1px solid var(--line-2);
+    color: var(--ink);
+    padding: 9px 16px;
+    font-family: inherit;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .ctl-btn.ghost:hover { border-color: var(--acc); color: var(--acc); }
+
+  /* MAIN STAGE */
+  .console {
+    padding: 32px;
+    max-width: 1500px;
+    margin: 0 auto;
+  }
+
+  .record-id {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 24px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--line);
+  }
+  .record-id .num {
+    font-family: 'Fraunces', serif;
+    font-size: 56px;
+    font-weight: 300;
+    font-style: italic;
+    line-height: 1;
+    color: var(--acc);
+    letter-spacing: -0.02em;
+  }
+  .record-id .info { flex: 1; }
+  .record-id .info-label {
+    font-size: 10px;
+    color: var(--ink-3);
+    text-transform: uppercase;
+    letter-spacing: 0.2em;
+  }
+  .record-id .info-val {
+    color: var(--ink);
+    margin-top: 4px;
+  }
+  .party-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(180px, 1fr));
+    gap: 14px;
+    max-width: 620px;
+  }
+  .party {
+    border-left: 1px solid var(--line-2);
+    padding-left: 14px;
+  }
+  .party .k {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    color: var(--ink-3);
+    text-transform: uppercase;
+    letter-spacing: 0.18em;
+  }
+  .party .v {
+    font-family: 'Fraunces', serif;
+    font-size: 28px;
+    font-style: italic;
+    color: var(--ink);
+    line-height: 1.1;
+    margin-top: 4px;
+  }
+  .party.client .v { color: var(--acc); }
+
+  /* PIPELINE TRACK */
+  .track {
+    position: relative;
+    margin-bottom: 32px;
+    padding: 0 0 24px 0;
+  }
+  .track-rail {
+    position: absolute;
+    top: 22px;
+    left: 5%;
+    right: 5%;
+    height: 1px;
+    background: var(--line-2);
+    z-index: 0;
+  }
+  .track-progress {
+    position: absolute;
+    top: 22px;
+    left: 5%;
+    height: 1px;
+    background: var(--acc);
+    z-index: 1;
+    transition: width 0.5s ease;
+    width: 0%;
+  }
+  .track-stops {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    position: relative;
+    z-index: 2;
+  }
+  .stop {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+  }
+  .stop-dot {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: var(--bg);
+    border: 1px solid var(--line-2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Fraunces', serif;
+    font-size: 16px;
+    font-style: italic;
+    color: var(--ink-3);
+    transition: all 0.4s ease;
+    position: relative;
+  }
+  .stop.active .stop-dot {
+    border-color: var(--acc);
+    color: var(--acc);
+    background: var(--bg);
+    transform: scale(1.15);
+    box-shadow: 0 0 0 4px rgba(214,138,158,0.18);
+  }
+  .stop.done .stop-dot {
+    border-color: var(--acc);
+    background: var(--acc);
+    color: var(--bg);
+  }
+  .stop-label {
+    font-size: 10px;
+    color: var(--ink-3);
+    text-transform: uppercase;
+    letter-spacing: 0.18em;
+    text-align: center;
+  }
+  .stop.active .stop-label, .stop.done .stop-label { color: var(--ink); }
+  .stop.active .stop-dot::after {
+    content: '';
+    position: absolute;
+    inset: -8px;
+    border-radius: 50%;
+    border: 1px solid var(--acc);
+    opacity: 0;
+    animation: ring 1.5s infinite;
+  }
+  @keyframes ring {
+    0% { opacity: 0.7; transform: scale(0.95); }
+    100% { opacity: 0; transform: scale(1.3); }
+  }
+
+  /* STAGE CONTENT */
+  .stage-area {
+    background: var(--bg-2);
+    border: 1px solid var(--line);
+    min-height: 460px;
+    position: relative;
+    overflow: hidden;
+  }
+  .stage-header {
+    padding: 20px 28px;
+    border-bottom: 1px solid var(--line);
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    background: var(--bg-3);
+  }
+  .stage-name {
+    font-family: 'Fraunces', serif;
+    font-size: 22px;
+    font-style: italic;
+    letter-spacing: -0.01em;
+  }
+  .stage-name b { color: var(--acc); font-weight: 600; }
+  .stage-desc {
+    font-size: 11px;
+    color: var(--ink-3);
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+  }
+  .stage-body {
+    padding: 32px;
+  }
+
+  /* PANEL: INGEST */
+  .email-mock {
+    background: var(--bg);
+    border: 1px solid var(--line);
+    padding: 24px 28px;
+    font-family: 'Fraunces', serif;
+    line-height: 1.7;
+  }
+  .email-headers {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--ink-3);
+    margin-bottom: 18px;
+    padding-bottom: 14px;
+    border-bottom: 1px dashed var(--line-2);
+  }
+  .email-headers div { margin: 2px 0; }
+  .email-headers b { color: var(--ink); font-weight: 500; }
+  .email-body {
+    font-size: 14px;
+    color: var(--ink-2);
+  }
+  .email-body p { margin: 10px 0; }
+  table.input-table {
+    margin-top: 16px;
+    border-collapse: collapse;
+    width: 100%;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+  }
+  table.input-table th {
+    text-align: left;
+    padding: 8px 12px;
+    color: var(--ink-3);
+    border-bottom: 1px solid var(--line-2);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    font-size: 10px;
+    font-weight: 500;
+  }
+  table.input-table td {
+    padding: 9px 12px;
+    border-bottom: 1px dotted var(--line);
+    color: var(--ink);
+  }
+  table.input-table tr.highlight td {
+    background: var(--acc-soft);
+    color: var(--acc);
+  }
+
+  /* PANEL: EXTRACT */
+  .field-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 16px;
+  }
+  .field-card {
+    background: var(--bg);
+    border: 1px solid var(--line);
+    padding: 18px 20px;
+    transition: all 0.4s ease;
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  .field-card.shown {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  .field-card .label {
+    font-size: 9px;
+    color: var(--ink-3);
+    text-transform: uppercase;
+    letter-spacing: 0.2em;
+    margin-bottom: 8px;
+  }
+  .field-card .val {
+    font-family: 'Fraunces', serif;
+    font-size: 26px;
+    font-style: italic;
+    color: var(--ink);
+    line-height: 1.2;
+  }
+  .field-card.captured {
+    border-color: var(--acc);
+  }
+  .field-card.captured .val {
+    color: var(--acc);
+  }
+
+  /* PANEL: ENRICH */
+  .enrich-wrap {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+  }
+  .enrich-section h5 {
+    font-size: 10px;
+    color: var(--ink-3);
+    text-transform: uppercase;
+    letter-spacing: 0.18em;
+    margin-bottom: 14px;
+  }
+  .pool {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    min-height: 60px;
+  }
+  .chip {
+    padding: 7px 14px;
+    background: var(--bg);
+    border: 1px solid var(--line-2);
+    border-radius: 100px;
+    font-size: 11px;
+    color: var(--ink-2);
+    transition: all 0.4s ease;
+    transform: translateY(0);
+    opacity: 0.5;
+  }
+  .chip.picked {
+    background: var(--acc);
+    color: var(--bg);
+    border-color: var(--acc);
+    opacity: 1;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(214,138,158,0.22);
+    font-weight: 500;
+  }
+  .chip.cooled {
+    opacity: 0.2;
+    text-decoration: line-through;
+  }
+  .selected-tags {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  .stag {
+    background: var(--bg);
+    border-left: 2px solid var(--acc);
+    padding: 12px 16px;
+    opacity: 0;
+    transform: translateX(-8px);
+    transition: all 0.4s ease;
+  }
+  .stag.shown { opacity: 1; transform: translateX(0); }
+  .stag .k {
+    font-size: 9px;
+    color: var(--ink-3);
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+  }
+  .stag .v {
+    font-family: 'Fraunces', serif;
+    font-size: 16px;
+    font-style: italic;
+    color: var(--acc);
+    margin-top: 3px;
+  }
+
+  /* PANEL: GENERATE */
+  .gen-canvas {
+    background: var(--bg);
+    border: 1px solid var(--line);
+    padding: 40px;
+    min-height: 280px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+  .gen-text {
+    font-family: 'Fraunces', serif;
+    font-size: 26px;
+    line-height: 1.6;
+    color: var(--ink);
+    font-weight: 300;
+    letter-spacing: -0.005em;
+  }
+  .gen-text .word {
+    display: inline;
+    opacity: 0;
+    transition: opacity 0.4s ease, color 0.4s ease;
+  }
+  .gen-text .word.shown { opacity: 1; }
+  .gen-text .word.tag {
+    color: var(--acc);
+    font-weight: 400;
+    font-style: italic;
+  }
+
+  /* PANEL: DELIVER */
+  .deliver-wrap {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+  }
+  .channel {
+    background: var(--bg);
+    border: 1px solid var(--line);
+    padding: 20px 24px;
+    transition: all 0.4s ease;
+    opacity: 0.4;
+  }
+  .channel.firing {
+    opacity: 1;
+    border-color: var(--acc);
+  }
+  .channel.firing .ch-status { color: var(--ok); }
+  .channel.delivered {
+    opacity: 1;
+    border-color: var(--ok);
+  }
+  .channel-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 14px;
+    padding-bottom: 12px;
+    border-bottom: 1px dashed var(--line-2);
+  }
+  .ch-name {
+    font-family: 'Fraunces', serif;
+    font-size: 18px;
+    font-style: italic;
+  }
+  .ch-status {
+    font-size: 9px;
+    color: var(--ink-3);
+    text-transform: uppercase;
+    letter-spacing: 0.18em;
+  }
+  .ch-payload {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--ink-2);
+    line-height: 1.65;
+  }
+  .ch-payload .key { color: var(--cool); }
+  .ch-payload .str { color: var(--ok); }
+
+  /* QUEUE FOOTER */
+  .queue-bar {
+    border-top: 1px solid var(--line);
+    padding: 16px 32px;
+    background: var(--bg-2);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 32px;
+  }
+  .queue-label {
+    font-size: 10px;
+    color: var(--ink-3);
+    text-transform: uppercase;
+    letter-spacing: 0.18em;
+  }
+  .queue-list {
+    display: flex;
+    gap: 8px;
+    flex: 1;
+    margin: 0 24px;
+    overflow: hidden;
+  }
+  .qrec {
+    padding: 6px 12px;
+    background: var(--bg);
+    border: 1px solid var(--line);
+    font-size: 10px;
+    color: var(--ink-3);
+    white-space: nowrap;
+    transition: all 0.3s ease;
+  }
+  .qrec.next { border-color: var(--acc); color: var(--acc); }
+  .qrec.processed { color: var(--ink-3); border-style: dashed; opacity: 0.5; }
+
+  .stat-pill {
+    display: inline-flex;
+    gap: 16px;
+  }
+  .stat-pill span {
+    font-size: 10px;
+    color: var(--ink-3);
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+  }
+  .stat-pill b { color: var(--acc); font-weight: 500; }
+
+  @media (max-width: 900px) {
+    .enrich-wrap, .deliver-wrap { grid-template-columns: 1fr; }
+    .party-grid { grid-template-columns: 1fr; }
+    .controls { flex-direction: column; align-items: stretch; }
+    .ctl-btn.primary { margin-left: 0; }
+  }
+</style>
+</head>
+<body>
+<main>
+
+<div class="topbar">
+  <div class="brand">
+    <div class="brand-mark">engine<span>·</span>00</div>
+    <div class="brand-tag">live console</div>
+  </div>
+  <div class="status">
+    <span class="live">connected</span>
+    <span>processed <b id="totalProcessed">0</b></span>
+    <span>queue <b id="queueDepth">12</b></span>
+  </div>
+</div>
+
+<div class="controls">
+  <span class="ctl-label">Mode</span>
+  <div class="ctl-group" role="tablist">
+    <button class="ctl-btn active" data-mode="step">Step</button>
+    <button class="ctl-btn" data-mode="auto">Auto</button>
+    <button class="ctl-btn" data-mode="live">Live feed</button>
+  </div>
+
+  <div class="ctl-divider"></div>
+
+  <span class="ctl-label">Speed</span>
+  <div class="ctl-group">
+    <button class="ctl-btn" data-speed="slow">0.5×</button>
+    <button class="ctl-btn active" data-speed="normal">1×</button>
+    <button class="ctl-btn" data-speed="fast">2×</button>
+  </div>
+
+  <button class="ctl-btn ghost" id="resetBtn">↺ Reset</button>
+  <button class="ctl-btn primary" id="playBtn">▶ Run next</button>
+</div>
+
+<div class="console">
+
+  <div class="record-id">
+    <div class="num" id="recordNum">01</div>
+    <div class="info">
+      <div class="info-label">Incoming record</div>
+      <div class="info-val" id="recordHead">Waiting…</div>
+    </div>
+    <div class="stat-pill">
+      <span>received <b id="recvTime">—</b></span>
+    </div>
+  </div>
+
+  <div class="track">
+    <div class="track-rail"></div>
+    <div class="track-progress" id="trackProgress"></div>
+    <div class="track-stops">
+      <div class="stop" data-stage="0"><div class="stop-dot">i</div><div class="stop-label">Ingest</div></div>
+      <div class="stop" data-stage="1"><div class="stop-dot">e</div><div class="stop-label">Extract</div></div>
+      <div class="stop" data-stage="2"><div class="stop-dot">t</div><div class="stop-label">Enrich</div></div>
+      <div class="stop" data-stage="3"><div class="stop-dot">g</div><div class="stop-label">Generate</div></div>
+      <div class="stop" data-stage="4"><div class="stop-dot">d</div><div class="stop-label">Deliver</div></div>
+    </div>
+  </div>
+
+  <div class="stage-area">
+    <div class="stage-header">
+      <div class="stage-name" id="stageName"><b>Idle</b> — press Run to begin</div>
+      <div class="stage-desc" id="stageDesc">awaiting input</div>
+    </div>
+    <div class="stage-body" id="stageBody">
+      <div style="color: var(--ink-3); font-family: 'Fraunces', serif; font-style: italic; font-size: 18px; text-align: center; padding: 60px 0;">
+        Pick a mode and press Run.
+      </div>
+    </div>
+  </div>
+
+  <div class="queue-bar">
+    <span class="queue-label">Queue →</span>
+    <div class="queue-list" id="queueList"></div>
+  </div>
+
+</div>
+
+</main>
+
+<script>
+  // ===== sample records (the actual data the engine processes) =====
+  const records = [
+    {
+      sender: 'ops@client.com',
+      subject: 'Weekly schedule',
+      timestamp: '14:02:08',
+      worker: 'Maya', client: 'Adam', date: 'Wed 13 May', hours: 8,
+      tags: { activity: 'deep_work_block', emotion: 'steady', descriptor: 'deliberate', closer: 'land_clean' },
+      sentence: ['"', { client: true }, ' had ', { worker: true }, ' in for a ', { tag: 'deliberate' }, ' eight on Wednesday, focused ', { tag: 'deep work' }, ', ', { tag: 'landing clean' }, '."'],
+      channels: ['Sheets append', 'Email digest']
+    },
+    {
+      sender: 'rosters@client.com',
+      subject: 'Shift summary',
+      timestamp: '14:02:14',
+      worker: 'Jordan', client: 'Priya', date: 'Mon 11 May', hours: 4,
+      tags: { activity: 'recovery_pause', emotion: 'measured', descriptor: 'unhurried', closer: 'reset_clean' },
+      sentence: ['"', { client: true }, "'s Monday with ", { worker: true }, ' ran short and ', { tag: 'measured' }, ', four ', { tag: 'unhurried' }, ' hours that felt more like a ', { tag: 'recovery pause' }, '."'],
+      channels: ['Sheets append']
+    },
+    {
+      sender: 'ops@client.com',
+      subject: 'Friday wrap',
+      timestamp: '14:02:21',
+      worker: 'Sam', client: 'Marcus', date: 'Fri 15 May', hours: 5,
+      tags: { activity: 'collab_session', emotion: 'charged', descriptor: 'sharp', closer: 'tracking_toward' },
+      sentence: ['"', { client: true }, ' got five ', { tag: 'sharp' }, ' hours from ', { worker: true }, ' on Friday, the kind of ', { tag: 'charged' }, ' ', { tag: 'collab session' }, ' that kept ', { tag: 'tracking forward' }, '."'],
+      channels: ['Sheets append', 'Email digest', 'Webhook']
+    },
+    {
+      sender: 'rosters@client.com',
+      subject: 'Mid-week update',
+      timestamp: '14:02:29',
+      worker: 'Maya', client: 'Lena', date: 'Wed 13 May', hours: 8,
+      tags: { activity: 'build_phase', emotion: 'locked_in', descriptor: 'precise', closer: 'tracking_toward' },
+      sentence: ['"', { client: true }, ' spent Wednesday with ', { worker: true }, ' through a ', { tag: 'precise' }, ' ', { tag: 'build phase' }, ', eight hours that stayed ', { tag: 'locked in' }, ' and kept ', { tag: 'tracking forward' }, '."'],
+      channels: ['Sheets append', 'Email digest']
+    },
+    {
+      sender: 'ops@client.com',
+      subject: 'Weekend logs',
+      timestamp: '14:02:37',
+      worker: 'Alex', client: 'Adam', date: 'Sat 16 May', hours: 3,
+      tags: { activity: 'admin_cleanup', emotion: 'grounded', descriptor: 'clean', closer: 'closes_out' },
+      sentence: ['"', { client: true }, ' had ', { worker: true }, ' close out Saturday with three ', { tag: 'clean' }, ' hours of ', { tag: 'admin cleanup' }, ', ', { tag: 'grounded' }, ' and tidy."'],
+      channels: ['Sheets append']
+    },
+    {
+      sender: 'ops@client.com',
+      subject: 'Tuesday roster',
+      timestamp: '14:02:45',
+      worker: 'Riya', client: 'Marcus', date: 'Tue 12 May', hours: 7,
+      tags: { activity: 'strategic_review', emotion: 'steady', descriptor: 'considered', closer: 'land_clean' },
+      sentence: ['"', { client: true }, ' took a ', { tag: 'considered' }, ' Tuesday from ', { worker: true }, ', seven ', { tag: 'steady' }, ' hours of ', { tag: 'strategic review' }, ' that ', { tag: 'landed clean' }, '."'],
+      channels: ['Sheets append', 'Email digest']
+    },
+  ];
+
+  // ===== element refs =====
+  const recordNum = document.getElementById('recordNum');
+  const recordHead = document.getElementById('recordHead');
+  const recvTime = document.getElementById('recvTime');
+  const stageName = document.getElementById('stageName');
+  const stageDesc = document.getElementById('stageDesc');
+  const stageBody = document.getElementById('stageBody');
+  const trackProgress = document.getElementById('trackProgress');
+  const stops = document.querySelectorAll('.stop');
+  const playBtn = document.getElementById('playBtn');
+  const resetBtn = document.getElementById('resetBtn');
+  const queueList = document.getElementById('queueList');
+  const totalProcessed = document.getElementById('totalProcessed');
+  const queueDepth = document.getElementById('queueDepth');
+
+  // ===== state =====
+  let recordIdx = 0;
+  let processed = 0;
+  let mode = 'step';
+  let speed = 1;
+  let busy = false;
+  let liveTimer = null;
+
+  // ===== speed =====
+  const T = (ms) => ms / speed;
+  const wait = (ms) => new Promise(r => setTimeout(r, T(ms)));
+
+  // ===== controls =====
+  document.querySelectorAll('[data-mode]').forEach(b => {
+    b.addEventListener('click', () => {
+      if (busy) return;
+      document.querySelectorAll('[data-mode]').forEach(x => x.classList.remove('active'));
+      b.classList.add('active');
+      mode = b.dataset.mode;
+      playBtn.textContent = mode === 'step' ? '▶ Run next' : (mode === 'auto' ? '▶ Run all' : '▶ Start feed');
+      stopLive();
+    });
+  });
+  document.querySelectorAll('[data-speed]').forEach(b => {
+    b.addEventListener('click', () => {
+      document.querySelectorAll('[data-speed]').forEach(x => x.classList.remove('active'));
+      b.classList.add('active');
+      speed = b.dataset.speed === 'slow' ? 0.5 : (b.dataset.speed === 'fast' ? 2 : 1);
+    });
+  });
+
+  // ===== queue render =====
+  function renderQueue() {
+    queueList.innerHTML = '';
+    for (let i = 0; i < records.length; i++) {
+      const q = document.createElement('div');
+      q.className = 'qrec';
+      if (i < recordIdx) q.classList.add('processed');
+      else if (i === recordIdx) q.classList.add('next');
+      q.textContent = `#${String(i+1).padStart(2,'0')} ${records[i].worker} → ${records[i].client}`;
+      queueList.appendChild(q);
+    }
+    queueDepth.textContent = Math.max(records.length - recordIdx, 0);
+    totalProcessed.textContent = processed;
+  }
+  renderQueue();
+
+  // ===== stage updates =====
+  function setStage(idx) {
+    const visualIdx = Math.max(0, Math.min(idx, 4));
+    stops.forEach((s, i) => {
+      s.classList.toggle('active', idx <= 4 && i === idx);
+      s.classList.toggle('done', i < idx || idx > 4);
+    });
+    trackProgress.style.width = (idx <= 0) ? '0%' : `${(visualIdx / 4) * 90}%`;
+  }
+
+  function clearAll() {
+    stops.forEach(s => s.classList.remove('active', 'done'));
+    trackProgress.style.width = '0%';
+    stageBody.innerHTML = `<div style="color: var(--ink-3); font-family: 'Fraunces', serif; font-style: italic; font-size: 18px; text-align: center; padding: 60px 0;">Idle.</div>`;
+    stageName.innerHTML = '<b>Idle</b>';
+    stageDesc.textContent = '';
+    recordNum.textContent = '00';
+    recordHead.textContent = 'Waiting…';
+    recvTime.textContent = '—';
+  }
+
+  // ===== STAGE 1: INGEST =====
+  async function renderIngest(rec) {
+    stageName.innerHTML = '<b>01.</b> Ingest';
+    stageDesc.textContent = 'capturing source';
+    setStage(0);
+
+    stageBody.innerHTML = `
+      <div class="email-mock">
+        <div class="email-headers">
+          <div><b>From</b>      ${rec.sender}</div>
+          <div><b>Subject</b>   ${rec.subject}</div>
+          <div><b>Received</b>  ${rec.timestamp}</div>
+        </div>
+        <div class="email-body">
+          <p>Hey team, here's the latest:</p>
+          <table class="input-table">
+            <thead>
+              <tr><th>Worker</th><th>Client</th><th>Date</th><th>Hours</th></tr>
+            </thead>
+            <tbody id="ibody">
+              <tr><td>${rec.worker}</td><td>${rec.client}</td><td>${rec.date}</td><td>${rec.hours}</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>`;
+    await wait(800);
+    const row = document.querySelector('#ibody tr');
+    if (row) row.classList.add('highlight');
+    await wait(500);
+  }
+
+  // ===== STAGE 2: EXTRACT =====
+  async function renderExtract(rec) {
+    stageName.innerHTML = '<b>02.</b> Extract';
+    stageDesc.textContent = 'normalising fields';
+    setStage(1);
+
+    stageBody.innerHTML = `
+      <div class="field-cards">
+        <div class="field-card" data-f="worker"><div class="label">Worker</div><div class="val">—</div></div>
+        <div class="field-card" data-f="client"><div class="label">Client</div><div class="val">—</div></div>
+        <div class="field-card" data-f="date"><div class="label">Date</div><div class="val">—</div></div>
+        <div class="field-card" data-f="hours"><div class="label">Hours</div><div class="val">—</div></div>
+        <div class="field-card" data-f="src"><div class="label">Source</div><div class="val">—</div></div>
+      </div>`;
+
+    const cards = document.querySelectorAll('.field-card');
+    const vals = { worker: rec.worker, client: rec.client, date: rec.date, hours: rec.hours, src: 'email' };
+    for (const c of cards) {
+      await wait(280);
+      c.classList.add('shown');
+      await wait(180);
+      c.classList.add('captured');
+      c.querySelector('.val').textContent = vals[c.dataset.f];
+    }
+    await wait(400);
+  }
+
+  // ===== STAGE 3: ENRICH =====
+  async function renderEnrich(rec) {
+    stageName.innerHTML = '<b>03.</b> Enrich';
+    stageDesc.textContent = 'tagging from db';
+    setStage(2);
+
+    const pools = {
+      activity: ['heads_down_sprint', 'collab_session', rec.tags.activity, 'recovery_pause', 'strategic_review', 'admin_cleanup', 'build_phase'],
+      emotion:  ['charged', rec.tags.emotion, 'restless', 'grounded', 'measured', 'locked_in'],
+      descriptor: ['precise', rec.tags.descriptor, 'sharp', 'clean', 'solid', 'unhurried'],
+      closer: ['lands_steady', rec.tags.closer, 'tracks_forward', 'closes_out', 'reset_clean'],
+    };
+
+    // de-dupe
+    Object.keys(pools).forEach(k => pools[k] = [...new Set(pools[k])]);
+
+    stageBody.innerHTML = `
+      <div class="enrich-wrap">
+        <div class="enrich-section">
+          <h5>Tag pool · scanning db</h5>
+          <div class="pool" id="poolA"></div>
+          <h5 style="margin-top:18px;">Descriptors</h5>
+          <div class="pool" id="poolD"></div>
+        </div>
+        <div class="enrich-section">
+          <h5>Emotion pool</h5>
+          <div class="pool" id="poolE"></div>
+          <h5 style="margin-top:18px;">Closers</h5>
+          <div class="pool" id="poolC"></div>
+          <h5 style="margin-top:24px;">Selected for this record</h5>
+          <div class="selected-tags" id="selTags"></div>
+        </div>
+      </div>`;
+
+    const poolMap = { activity: 'poolA', emotion: 'poolE', descriptor: 'poolD', closer: 'poolC' };
+    Object.keys(pools).forEach(cat => {
+      const el = document.getElementById(poolMap[cat]);
+      pools[cat].forEach(t => {
+        const c = document.createElement('span');
+        c.className = 'chip';
+        c.textContent = t.replace(/_/g, ' ');
+        c.dataset.cat = cat;
+        c.dataset.tag = t;
+        el.appendChild(c);
+      });
+    });
+
+    await wait(500);
+
+    // pick chips one by one
+    const cats = ['activity', 'emotion', 'descriptor', 'closer'];
+    const sel = document.getElementById('selTags');
+    for (const cat of cats) {
+      // cool down a couple to show recency filter
+      const chips = document.querySelectorAll(`.chip[data-cat="${cat}"]`);
+      const cooled = Array.from(chips).filter(c => c.dataset.tag !== rec.tags[cat]).slice(0, 1);
+      cooled.forEach(c => c.classList.add('cooled'));
+      await wait(200);
+      const target = Array.from(chips).find(c => c.dataset.tag === rec.tags[cat]);
+      if (target) target.classList.add('picked');
+      await wait(200);
+      const stag = document.createElement('div');
+      stag.className = 'stag';
+      stag.innerHTML = `<div class="k">${cat}</div><div class="v">${rec.tags[cat].replace(/_/g, ' ')}</div>`;
+      sel.appendChild(stag);
+      requestAnimationFrame(() => stag.classList.add('shown'));
+      await wait(280);
+    }
+    await wait(300);
+  }
+
+  // ===== STAGE 4: GENERATE =====
+  async function renderGenerate(rec) {
+    stageName.innerHTML = '<b>04.</b> Generate';
+    stageDesc.textContent = 'composing paragraph';
+    setStage(3);
+
+    stageBody.innerHTML = `
+      <div class="gen-canvas">
+        <div class="gen-text" id="genText"></div>
+      </div>`;
+
+    const target = document.getElementById('genText');
+    for (const piece of rec.sentence) {
+      const span = document.createElement('span');
+      span.className = 'word';
+      let txt;
+      if (typeof piece === 'string') {
+        txt = piece;
+      } else if (piece.tag) {
+        txt = piece.tag;
+        span.classList.add('tag');
+      } else if (piece.worker) {
+        txt = rec.worker;
+      } else if (piece.client) {
+        txt = rec.client;
+      } else if (piece.date) {
+        txt = rec.date;
+      }
+      span.textContent = txt;
+      target.appendChild(span);
+      await wait(60);
+      span.classList.add('shown');
+    }
+    await wait(500);
+  }
+
+  // ===== STAGE 5: DELIVER =====
+  async function renderDeliver(rec) {
+    stageName.innerHTML = '<b>05.</b> Deliver';
+    stageDesc.textContent = 'shipping output';
+    setStage(4);
+
+    const finalText = rec.sentence.map(p => {
+      if (typeof p === 'string') return p;
+      if (p.tag) return p.tag;
+      if (p.worker) return rec.worker;
+      if (p.client) return rec.client;
+      if (p.date) return rec.date;
+      return '';
+    }).join('');
+
+    const allChannels = ['Sheets append', 'Email digest', 'Webhook'];
+    const channelsHtml = allChannels.map(name => {
+      const active = rec.channels.includes(name);
+      return `
+        <div class="channel" data-ch="${name}" data-active="${active}">
+          <div class="channel-head">
+            <div class="ch-name">${name}</div>
+            <div class="ch-status">${active ? 'queued' : 'skipped'}</div>
+          </div>
+          <div class="ch-payload">
+            <span class="key">target</span>: <span class="str">"${name === 'Sheets append' ? '/sheets/roster_2026' : (name === 'Email digest' ? 'team@client.com' : '/webhook/client_xyz')}"</span><br/>
+            <span class="key">worker</span>: <span class="str">"${rec.worker}"</span><br/>
+            <span class="key">client</span>: <span class="str">"${rec.client}"</span><br/>
+            <span class="key">text</span>:   <span class="str">"${finalText.length > 60 ? finalText.substring(0, 60) + '…' : finalText}"</span>
+          </div>
+        </div>`;
+    }).join('');
+
+    stageBody.innerHTML = `<div class="deliver-wrap">${channelsHtml}</div>`;
+
+    const chs = document.querySelectorAll('.channel[data-active="true"]');
+    for (const ch of chs) {
+      await wait(360);
+      ch.classList.add('firing');
+      ch.querySelector('.ch-status').textContent = 'sending…';
+      await wait(420);
+      ch.classList.remove('firing');
+      ch.classList.add('delivered');
+      ch.querySelector('.ch-status').textContent = '✓ delivered';
+    }
+    await wait(400);
+    setStage(5);
+  }
+
+  // ===== run one record end-to-end =====
+  async function runRecord() {
+    if (recordIdx >= records.length) {
+      stageName.innerHTML = '<b>Done</b>';
+      stageDesc.textContent = 'queue empty';
+      stageBody.innerHTML = `<div style="color: var(--acc); font-family: 'Fraunces', serif; font-style: italic; font-size: 22px; text-align: center; padding: 60px 0;">All records processed. Reset to run again.</div>`;
+      busy = false;
+      playBtn.disabled = false;
+      return;
+    }
+    busy = true;
+    playBtn.disabled = true;
+
+    const rec = records[recordIdx];
+    recordNum.textContent = String(recordIdx + 1).padStart(2, '0');
+    recordHead.innerHTML = `
+      <div class="party-grid">
+        <div class="party worker"><div class="k">Worker</div><div class="v">${rec.worker}</div></div>
+        <div class="party client"><div class="k">Client</div><div class="v">${rec.client}</div></div>
+      </div>`;
+    recvTime.textContent = rec.timestamp;
+    renderQueue();
+
+    await renderIngest(rec);
+    await wait(300);
+    await renderExtract(rec);
+    await wait(300);
+    await renderEnrich(rec);
+    await wait(300);
+    await renderGenerate(rec);
+    await wait(300);
+    await renderDeliver(rec);
+
+    processed += 1;
+    recordIdx += 1;
+    renderQueue();
+    busy = false;
+    playBtn.disabled = false;
+
+    if (mode === 'auto' && recordIdx < records.length) {
+      await wait(700);
+      runRecord();
+    }
+  }
+
+  // ===== live feed mode (records stream in continuously) =====
+  function startLive() {
+    if (liveTimer) return;
+    runRecord();
+    liveTimer = setInterval(() => {
+      if (!busy && recordIdx < records.length) {
+        runRecord();
+      } else if (recordIdx >= records.length) {
+        // loop the queue for live demo
+        recordIdx = 0;
+        renderQueue();
+      }
+    }, T(8500));
+  }
+  function stopLive() {
+    if (liveTimer) { clearInterval(liveTimer); liveTimer = null; }
+  }
+
+  // ===== buttons =====
+  playBtn.addEventListener('click', () => {
+    if (mode === 'live') startLive();
+    else runRecord();
+  });
+  resetBtn.addEventListener('click', () => {
+    stopLive();
+    recordIdx = 0;
+    processed = 0;
+    busy = false;
+    playBtn.disabled = false;
+    renderQueue();
+    clearAll();
+  });
+</script>
+
+</body>
+</html>

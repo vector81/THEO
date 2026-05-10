@@ -1,0 +1,11 @@
+{
+  "files": [],
+  "references": [
+    { "path": "packages/schema" },
+    { "path": "packages/ingest" },
+    { "path": "packages/enrich" },
+    { "path": "packages/store" },
+    { "path": "packages/generate" },
+    { "path": "packages/deliver" }
+  ]
+}

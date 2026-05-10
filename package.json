@@ -1,0 +1,28 @@
+{
+  "name": "engine-00",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.30.2",
+  "scripts": {
+    "build": "tsc -b",
+    "check": "tsc -p tsconfig.check.json --pretty false --noEmit",
+    "demo": "tsx scripts/demo.ts",
+    "seed": "tsx scripts/seed.ts"
+  },
+  "dependencies": {
+    "@engine/deliver": "workspace:*",
+    "@engine/enrich": "workspace:*",
+    "@engine/generate": "workspace:*",
+    "@engine/ingest": "workspace:*",
+    "@engine/schema": "workspace:*",
+    "@engine/store": "workspace:*",
+    "chrono-node": "^2.8.4",
+    "drizzle-orm": "^0.44.7",
+    "zod": "^4.1.13"
+  },
+  "devDependencies": {
+    "@types/node": "^24.10.1",
+    "tsx": "^4.21.0",
+    "typescript": "^5.9.3"
+  }
+}

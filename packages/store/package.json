@@ -1,0 +1,15 @@
+{
+  "name": "@engine/store",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "build": "tsc -b"
+  },
+  "dependencies": {
+    "@engine/enrich": "workspace:*",
+    "@engine/ingest": "workspace:*",
+    "@engine/schema": "workspace:*"
+  }
+}
